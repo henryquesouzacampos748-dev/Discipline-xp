@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discipline XP</title>
+<meta name="theme-color" content="#10111c"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10111c;color:#f4f1ff;font:16px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:18px}h1,h2,p{margin:0 0 12px}h1{font-size:30px}h2{font-size:20px}small,.muted{color:#b5b4cb}header{padding:12px 0}.hero,.card{border:1px solid #36364f;border-radius:18px;padding:16px;margin:12px 0;background:#1c1d30}.hero{background:linear-gradient(130deg,#39255f,#172c43)}.bar{height:12px;background:#37334c;border-radius:12px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#9a60ff,#4bcfff)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#202136;padding:12px 6px;text-align:center;border-radius:12px}.stat b{display:block;font-size:23px}button,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:#8250df;color:white;cursor:pointer}button:active{transform:scale(.97)}button.alt{background:#303147}nav{display:flex;gap:5px;margin:18px 0}nav button{flex:1;background:#202136;padding:10px 4px}nav button.active{background:#6740b4}.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.task{display:flex;align-items:center;gap:10px;background:#1c1d30;border:1px solid #36364f;border-radius:14px;padding:12px;margin:9px 0}.task.done{border-color:#48bc94;background:#19352f}.task input{width:23px;height:23px;accent-color:#45bf96}.grow{flex:1;overflow-wrap:anywhere}.xp{color:#c6a8ff;font-size:13px}.mini{padding:7px 9px;font-size:13px}.hidden{display:none}input:not([type=checkbox]){width:100%;padding:11px;background:#141522;border:1px solid #45445f;color:white;border-radius:9px;margin:6px 0 12px}label{display:block}form{margin:12px 0}.chart{height:150px;display:flex;align-items:end;gap:7px}.col{flex:1;text-align:center;font-size:11px;color:#c6c3dc}.col i{display:block;background:#9864ef;border-radius:5px 5px 0 0;margin:4px auto;width:75%;min-height:2px}#msg{color:#7be3b6;min-height:24px;font-size:14px}button:focus-visible,input:focus-visible{outline:2px solid #8cdcff} 
+</style>
+<main><header><small>⚡ SEU PAINEL</small><h1>Discipline XP</h1></header>
+<div class="hero"><small>🛡️ Seu nível</small><h1 id="level"></h1><div class="bar"><i id="fill"></i></div><small id="levelxp"></small></div>
+<div class="stats"><div class="stat">🔥<b id="streak"></b><small>Sequência</small></div><div class="stat">⚡<b id="total"></b><small>XP total</small></div><div class="stat">✅<b id="count"></b><small>Hoje</small></div></div>
+<nav><button data-tab="today" class="active">Hoje</button><button data-tab="progress">Evolução</button><button data-tab="rewards">Prêmios</button></nav>
+<section id="today"><div class="line"><h2>Objetivos diários</h2><button id="add">＋ Novo</button></div>
+<form id="taskform" class="card hidden"><label>Objetivo<input id="name" required maxlength="80" placeholder="Ex.: Ler 15 minutos"></label><label>XP por conclusão<input id="xp" type="number" min="5" max="200" value="25" required></label><button>Salvar</button> <button type="button" class="alt" id="cancel">Cancelar</button></form>
+<div id="tasks"></div><p class="muted">Marque os objetivos que você cumpriu hoje.</p></section>
+<section id="progress" class="hidden"><h2>Últimos 7 dias</h2><div class="card chart" id="chart"></div><h2>Conquistas</h2><div id="ach"></div><h2>Histórico</h2><div id="history"></div></section>
+<section id="rewards" class="hidden"><h2>Recompensas</h2><p id="balance"></p><form id="rewardform" class="card"><label>Nome<input id="rewardname" required maxlength="80" placeholder="Ex.: Tempo de jogo"></label><label>Custo em XP<input id="cost" type="number" min="5" max="10000" value="100" required></label><button>Criar recompensa</button></form><div id="rewardlist"></div></section>
+<p id="msg" role="status"></p><small>Os dados ficam salvos neste navegador, quando o armazenamento local está disponível.</small></main>
+<script>
+const $=id=>document.getElementById(id), key='discipline_xp_v1';
+let s={tasks:[],days:{},rewards:[],spent:0};
+try{const old=localStorage.getItem(key);if(old)s=JSON.parse(old)}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch(e){$('msg').textContent='Não foi possível salvar neste navegador.'}}
+function date(n=0){let d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function entries(d){return s.days[d]||{}}
+function dayxp(d){return Object.values(entries(d)).reduce((a,t)=>a+t.xp,0)}
+function total(){return Object.keys(s.days).reduce((a,d)=>a+dayxp(d),0)}
+function el(tag,t,cls){let e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e}
+function btn(t,fn){let b=el('button',t,'alt mini');b.type='button';b.onclick=fn;return b}
+function render(){let today=date(),xp=total(),lv=Math.floor(xp/200)+1;
+$('level').textContent='Nível '+lv;$('fill').style.width=(xp%200/2)+'%';$('levelxp').textContent=(xp%200)+' / 200 XP';
+$('total').textContent=xp;$('count').textContent=s.tasks.filter(t=>entries(today)[t.id]).length+'/'+s.tasks.length;
+let n=Object.keys(entries(today)).length?0:-1,st=0;while(Object.keys(entries(date(n))).length){st++;n--}$('streak').textContent=st;
+$('tasks').replaceChildren();if(!s.tasks.length)$('tasks').append(el('p','Crie seu primeiro objetivo!','card'));
+s.tasks.forEach(t=>{let done=!!entries(today)[t.id],r=el('div',undefined,'task'+(done?' done':'')),c=el('input');c.type='checkbox';c.checked=done;c.setAttribute('aria-label',t.name);c.onchange=()=>{s.days[today]??={};if(c.checked){s.days[today][t.id]={name:t.name,xp:t.xp};$('msg').textContent='+'+t.xp+' XP!'}else{delete s.days[today][t.id];$('msg').textContent='Conclusão desmarcada.'}save();render()};
+let info=el('div',undefined,'grow');info.append(el('div',t.name),el('small','+'+t.xp+' XP','xp'));r.append(c,info,btn('Editar',()=>{let name=prompt('Nome do objetivo',t.name);if(!name?.trim())return;let v=prompt('XP por conclusão (5 a 200)',t.xp);if(v===null)return;let x=Number(v);if(!Number.isInteger(x)||x<5||x>200)return;t.name=name.trim().slice(0,80);t.xp=x;save();render()}),btn('×',()=>{if(confirm('Excluir objetivo? O histórico será mantido.')){s.tasks=s.tasks.filter(a=>a.id!==t.id);save();render()}}));$('tasks').append(r)});
+let days=Array.from({length:7},(_,i)=>date(i-6)),max=Math.max(50,...days.map(dayxp));$('chart').replaceChildren();days.forEach(d=>{let c=el('div',undefined,'col'),bar=el('i');bar.style.height=dayxp(d)/max*95+'px';c.append(el('span',dayxp(d)+' XP'),bar,el('span',d.slice(8)+'/'+d.slice(5,7)));$('chart').append(c)});
+$('ach').replaceChildren();[[1,'Primeiro passo'],[200,'Nível 2'],[500,'500 XP'],[1000,'1.000 XP']].forEach(([v,t])=>$('ach').append(el('div',(xp>=v?'🏆 ':'🔒 ')+t,'card')));
+$('history').replaceChildren();Object.keys(s.days).sort().reverse().filter(d=>dayxp(d)>0).forEach(d=>{let r=el('div',undefined,'card');r.append(el('b',d.split('-').reverse().join('/')),el('p',Object.values(entries(d)).map(t=>t.name).join(' • ')),el('small',dayxp(d)+' XP'));$('history').append(r)});if(!$('history').children.length)$('history').append(el('p','Ainda sem registros.','muted'));
+$('balance').textContent='Saldo: '+(xp-s.spent)+' XP';$('rewardlist').replaceChildren();s.rewards.forEach((r,i)=>{let a=el('div',undefined,'card');a.append(el('b',r.name),el('p',r.cost+' XP'),btn('Resgatar',()=>{if(total()-s.spent<r.cost){$('msg').textContent='XP insuficiente.';return}s.spent+=r.cost;save();render();$('msg').textContent='Recompensa resgatada!'}),btn('Excluir',()=>{s.rewards.splice(i,1);save();render()}));$('rewardlist').append(a)});
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['today','progress','rewards'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));render()});
+$('add').onclick=()=>$('taskform').classList.toggle('hidden');$('cancel').onclick=()=>$('taskform').classList.add('hidden');
+$('taskform').onsubmit=e=>{e.preventDefault();let name=$('name').value.trim();if(!name)return;s.tasks.push({id:Date.now(),name,xp:Number($('xp').value)});save();$('name').value='';$('taskform').classList.add('hidden');render()};
+$('rewardform').onsubmit=e=>{e.preventDefault();let name=$('rewardname').value.trim();if(!name)return;s.rewards.push({name,cost:Number($('cost').value)});save();$('rewardname').value='';render()};
+render();let last=date();setInterval(()=>{if(date()!==last){last=date();render()}},30000);
+</script><script>if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script></html>
